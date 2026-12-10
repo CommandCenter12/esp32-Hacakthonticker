@@ -1,53 +1,29 @@
-# ESP32-S3 Stock Ticker PCB
+# ESP32-S3 Handheld Stock & Info Ticker
 
-This is my custom 2-layer carrier PCB (`140 x 75 mm`) designed in EasyEDA Pro. It connects an **ESP32-S3-DevKitC-1** to a **4.0" ST7796S SPI TFT screen (480x320 with touch)** so I don't have to use a messy breadboard and jumper wires.
+A custom carrier PCB and ESP32-S3 firmware driving a 4.0" ST7796S TFT display with touch input, an IP5306 power/battery circuit, a WS2812B RGB status LED, and a physical button.
 
-## How the Board is Laid Out
+## Hardware Layout
+PCB Front<img width="2160" height="1201" alt="hackathon pcb front" src="https://github.com/user-attachments/assets/b7f24170-cdae-442f-b29c-1d6282f632d0" />
+PCB Back<img width="2160" height="1274" alt="Hackathonpcb Back" src="https://github.com/user-attachments/assets/6d0eafe9-c2b8-4c07-8131-bbbd01676ffc" />
 
-* **Front:** Has the ESP32-S3 (`2x 1x22` female headers) and the `1x14` screen socket so the display sits flat on top without hitting anything.
-* **Back:** Has the LiPo battery plug (`JST-PH 2-pin`) and space to tape/velcro the battery flat. All the buttons and ports (USB-C, ON/OFF switch, wake button, GPIO button, and status LED) sit along the bottom edge on the back so they are easy to reach.
-* **Mounting:** `4x M3` holes (`3.2 mm` drill) in the corners for standoffs or a 3D-printed case.
+## Repository Structure
+- `Hardware/` — Gerber archive (`Gerber_PCB1_2026-12-10.zip`), board renders, and schematic PDF (`schematic.pdf.pdf`)
+- `firmware/` — ESP32-S3 Arduino sketch (`ticker.ino`) and `TFT_eSPI` configuration (`User_Setup.h`)
+- `BOM.csv` — Bill of materials with components and quantities
 
-## Parts List
+## Pinout
+| Function | ESP32-S3 Pin | Notes |
+| --- | --- | --- |
+| TFT CS / RST / DC | GPIO 8 / 9 / 10 | Set in `User_Setup.h` (`ST7796_DRIVER`) |
+| TFT MOSI / SCLK / MISO | GPIO 11 / 12 / 13 | HSPI display bus in `User_Setup.h` |
+| Touch CLK / CS / DIN / DO / IRQ | GPIO 14 / 15 / 16 / 17 / 18 | Dedicated SPI bus in `ticker.ino` |
+| Backlight (`BL_PIN`) | GPIO 40 | Active LOW P-MOSFET (`0` = off, `255` = full) |
+| RGB LED (`LED_PIN`) | GPIO 21 | WS2812B status LED |
+| Push Button (`BTN_PIN`) | GPIO 42 | Active LOW to GND (tap = lock/wake, hold = screen off) |
+| Battery Sense (`BAT_PIN`) | GPIO 1 | Voltage divider input |
+| USB Sense (`USB_PIN`) | GPIO 2 | USB 5V divider input |
 
-| Part | Qty | Details |
-| :--- | :---: | :--- |
-| Custom Carrier PCB | 1 | `140 x 75 mm`, 2-layer |
-| ESP32-S3-DevKitC-1 | 1 | Plugs into the `2x 1x22` headers |
-| 4.0" ST7796S TFT Display | 1 | `480x320` SPI screen + touch (`1x14` header) |
-| 1x22 Female Headers | 2 | `2.54 mm` pitch for the ESP32-S3 |
-| 1x14 Female Header | 1 | `2.54 mm` pitch for the screen |
-| 3.7V LiPo Battery | 1 | Plugs into the 2-pin JST connector on the back |
-| M3 Standoffs & Screws | 4 | Fits the `3.2 mm` corner holes |
-
-## Screen & Touch Pins (`1x14` Header)
-
-| Pin | Label | What it Does | ESP32-S3 Pin |
-| :---: | :--- | :--- | :--- |
-| 1 | `VCC` | Screen Power | `3V3` / `5V` |
-| 2 | `GND` | Ground | `GND` |
-| 3 | `CS` | Screen Chip Select | `GPIO8` |
-| 4 | `RESET` | Screen Reset | *(Fill in GPIO)* |
-| 5 | `DC` | Data / Command | *(Fill in GPIO)* |
-| 6 | `SDI` | SPI MOSI | *(Fill in GPIO)* |
-| 7 | `SCK` | SPI Clock | *(Fill in GPIO)* |
-| 8 | `LED` | Backlight | `3V3` / GPIO |
-| 9 | `SDO` | SPI MISO | *(Fill in GPIO)* |
-| 10 | `T_CLK` | Touch Clock | *(Fill in GPIO)* |
-| 11 | `T_CS` | Touch Chip Select | *(Fill in GPIO)* |
-| 12 | `T_DIN` | Touch MOSI | *(Fill in GPIO)* |
-| 13 | `T_DO` | Touch MISO | *(Fill in GPIO)* |
-| 14 | `T_IRQ` | Touch Interrupt | *(Fill in GPIO)* |
-
-## Files in This Repo
-
-* `hardware/` - Schematic PDF, PCB screenshots, and Gerbers for ordering
-* `firmware/` - ESP32-S3 code for pulling stock prices and running the screen
-* `BOM.csv` - Parts list
-* `README.md` - Project overview
-
-## Putting It Together
-
-1. Solder the `2x 1x22` headers and the `1x14` header onto the **front** of the PCB. Make sure Pin 1 lines up with the mark on the board.
-2. Clip the sharp pins sticking out on the **back** and put Kapton or electrical tape over them so they don't poke the battery.
-3. Plug in the ESP32-S3 and the 4.0" screen, screw in the `4x M3` standoffs, and upload the code over USB-C.
+## Setup & Flashing
+1. Copy `firmware/User_Setup.h` into `Documents/Arduino/libraries/TFT_eSPI/User_Setup.h` (back up the original file first).
+2. Open `firmware/ticker.ino` in Arduino IDE and install `TFT_eSPI`, `XPT2046_Touchscreen`, `ArduinoJson` (v7), and `Adafruit NeoPixel`.
+3. Select **ESP32S3 Dev Module** with **USB CDC On Boot: Enabled** and **PSRAM: OPI PSRAM**, update your Wi-Fi/API config in `ticker.ino`, and upload.
